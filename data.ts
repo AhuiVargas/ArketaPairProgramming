@@ -30,7 +30,7 @@ export function seedClasses(): ClassItem[] {
       name: "Pilates Core",
       instructor: "Jenna Ortiz",
       datetime: atOffset(2, 12),
-      capacity: 5,
+      capacity: 1,
       bookedUserIds: [],
     },
     {

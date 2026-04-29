@@ -8,6 +8,7 @@ type Props = {
   classInfo: ClassItem;
   currentUser: MockUser;
   onLocalUpdate: (updated: ClassItem) => void;
+  isPast?: boolean;
 };
 
 function formatWhen(iso: string): string {
@@ -21,7 +22,7 @@ function formatWhen(iso: string): string {
   });
 }
 
-export default function ClassCard({ classInfo, currentUser, onLocalUpdate }: Props) {
+export default function ClassCard({ classInfo, currentUser, onLocalUpdate, isPast = false }: Props) {
   const [pending, setPending] = useState(false);
   const bookedCount = classInfo.bookedUserIds.length;
   const spotsLeft = classInfo.capacity - bookedCount;
@@ -66,33 +67,37 @@ export default function ClassCard({ classInfo, currentUser, onLocalUpdate }: Pro
 
       <div className="text-sm text-zinc-700 dark:text-zinc-300">
         <div>{formatWhen(classInfo.datetime)}</div>
-        <div>
-          {bookedCount} of {classInfo.capacity} booked
-          {spotsLeft > 0 ? ` · ${spotsLeft} spots left` : ""}
-        </div>
-      </div>
-
-      <div className="mt-1 flex gap-2">
-        {isBooked ? (
-          <button
-            onClick={handleCancel}
-            disabled={pending}
-            aria-label={`Cancel ${classInfo.name} as ${currentUser.name}`}
-            className="rounded border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-900 hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
-          >
-            Cancel
-          </button>
-        ) : (
-          <button
-            onClick={handleBook}
-            disabled={pending || spotsLeft === 0}
-            aria-label={`Book ${classInfo.name} as ${currentUser.name}`}
-            className="rounded bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
-          >
-            Book
-          </button>
+        {!isPast && (
+          <div>
+            {bookedCount} of {classInfo.capacity} booked
+            {spotsLeft > 0 ? ` · ${spotsLeft} spots left` : ""}
+          </div>
         )}
       </div>
+
+      {!isPast && (
+        <div className="mt-1 flex gap-2">
+          {isBooked ? (
+            <button
+              onClick={handleCancel}
+              disabled={pending}
+              aria-label={`Cancel ${classInfo.name} as ${currentUser.name}`}
+              className="rounded border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-900 hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+            >
+              Cancel
+            </button>
+          ) : (
+            <button
+              onClick={handleBook}
+              disabled={pending || spotsLeft === 0}
+              aria-label={`Book ${classInfo.name} as ${currentUser.name}`}
+              className="rounded bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+            >
+              Book
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
