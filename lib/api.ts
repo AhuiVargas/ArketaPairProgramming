@@ -7,26 +7,30 @@ export async function fetchClasses(): Promise<ClassItem[]> {
   return data.classes;
 }
 
-export async function bookClass(classId: string, userId: string): Promise<void> {
+export async function bookClass(
+  classId: string,
+  userId: string,
+): Promise<ClassItem> {
   const res = await fetch("/api/book", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ classId, userId }),
   });
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    throw new Error(data.error ?? "Booking failed");
-  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error ?? "Booking failed");
+  return data.class;
 }
 
-export async function cancelBooking(classId: string, userId: string): Promise<void> {
+export async function cancelBooking(
+  classId: string,
+  userId: string,
+): Promise<ClassItem> {
   const res = await fetch("/api/cancel", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ classId, userId }),
   });
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    throw new Error(data.error ?? "Cancel failed");
-  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error ?? "Cancel failed");
+  return data.class;
 }

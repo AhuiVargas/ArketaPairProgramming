@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { ClassItem, MockUser } from "@/types";
 import { bookClass, cancelBooking } from "@/lib/api";
+import { MOCK_USERS } from "@/lib/users";
 
 type Props = {
   classInfo: ClassItem;
@@ -32,7 +33,8 @@ export default function ClassCard({ classInfo, currentUser, onLocalUpdate, isPas
     setPending(true);
     onLocalUpdate({ ...classInfo, bookedUserIds: [...classInfo.bookedUserIds, currentUser.id] });
     try {
-      await bookClass(classInfo.id, currentUser.id);
+      const confirmed = await bookClass(classInfo.id, currentUser.id);
+      onLocalUpdate(confirmed);
     } catch (err) {
       console.error(err);
       onLocalUpdate(classInfo);
@@ -45,7 +47,8 @@ export default function ClassCard({ classInfo, currentUser, onLocalUpdate, isPas
     setPending(true);
     onLocalUpdate({ ...classInfo, bookedUserIds: classInfo.bookedUserIds.filter((id) => id !== currentUser.id) });
     try {
-      await cancelBooking(classInfo.id, currentUser.id);
+      const confirmed = await cancelBooking(classInfo.id, currentUser.id);
+      onLocalUpdate(confirmed);
     } catch (err) {
       console.error(err);
       onLocalUpdate(classInfo);
@@ -54,48 +57,67 @@ export default function ClassCard({ classInfo, currentUser, onLocalUpdate, isPas
     }
   }
 
-  return (
-    <div className="flex flex-col gap-3 rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-      <div>
-        <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">
-          {classInfo.name}
-        </h3>
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          with {classInfo.instructor}
-        </p>
-      </div>
+  const bookedUserNames = classInfo.bookedUserIds.map(
+    (id) => MOCK_USERS.find((u) => u.id === id)?.name ?? id
+  );
 
-      <div className="text-sm text-zinc-700 dark:text-zinc-300">
-        <div>{formatWhen(classInfo.datetime)}</div>
+  return (
+    <div className="flex gap-4 rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="flex flex-1 flex-col gap-3">
+        <div>
+          <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">
+            {classInfo.name}
+          </h3>
+          <p className="text-sm text-zinc-600 dark:text-zinc-400">
+            with {classInfo.instructor}
+          </p>
+        </div>
+
+        <div className="text-sm text-zinc-700 dark:text-zinc-300">
+          <div>{formatWhen(classInfo.datetime)}</div>
+          {!isPast && (
+            <div>
+              {bookedCount} of {classInfo.capacity} booked
+              {spotsLeft > 0 ? ` · ${spotsLeft} spots left` : ""}
+            </div>
+          )}
+        </div>
+
         {!isPast && (
-          <div>
-            {bookedCount} of {classInfo.capacity} booked
-            {spotsLeft > 0 ? ` · ${spotsLeft} spots left` : ""}
+          <div className="mt-1 flex gap-2">
+            {isBooked ? (
+              <button
+                onClick={handleCancel}
+                disabled={pending}
+                aria-label={`Cancel ${classInfo.name} as ${currentUser.name}`}
+                className="rounded border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-900 hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+              >
+                Cancel
+              </button>
+            ) : (
+              <button
+                onClick={handleBook}
+                disabled={pending || spotsLeft === 0}
+                aria-label={`Book ${classInfo.name} as ${currentUser.name}`}
+                className="rounded bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+              >
+                Book
+              </button>
+            )}
           </div>
         )}
       </div>
 
-      {!isPast && (
-        <div className="mt-1 flex gap-2">
-          {isBooked ? (
-            <button
-              onClick={handleCancel}
-              disabled={pending}
-              aria-label={`Cancel ${classInfo.name} as ${currentUser.name}`}
-              className="rounded border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-900 hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
-            >
-              Cancel
-            </button>
-          ) : (
-            <button
-              onClick={handleBook}
-              disabled={pending || spotsLeft === 0}
-              aria-label={`Book ${classInfo.name} as ${currentUser.name}`}
-              className="rounded bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
-            >
-              Book
-            </button>
-          )}
+      {bookedUserNames.length > 0 && (
+        <div className="flex w-28 shrink-0 flex-col gap-1 border-l border-zinc-100 pl-4 dark:border-zinc-800">
+          <p className="text-xs font-medium text-zinc-400 dark:text-zinc-500">Booked</p>
+          <ul className="flex flex-col gap-1">
+            {bookedUserNames.map((name) => (
+              <li key={name} className="text-xs text-zinc-600 dark:text-zinc-400">
+                {name}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </div>

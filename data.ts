@@ -39,7 +39,7 @@ export function seedClasses(): ClassItem[] {
       instructor: "Devon Park",
       datetime: atOffset(-1, 7),
       capacity: 10,
-      bookedUserIds: [],
+      bookedUserIds: ["u_alex", "u_jordan"],
     },
     {
       id: "spin-evening",
