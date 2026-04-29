@@ -23,15 +23,18 @@ function formatWhen(iso: string): string {
 
 export default function ClassCard({ classInfo, currentUser, onLocalUpdate }: Props) {
   const [pending, setPending] = useState(false);
-  const spotsLeft = classInfo.capacity - classInfo.bookedUsers;
+  const bookedCount = classInfo.bookedUserIds.length;
+  const spotsLeft = classInfo.capacity - bookedCount;
+  const isBooked = classInfo.bookedUserIds.includes(currentUser.id);
 
   async function handleBook() {
     setPending(true);
-    onLocalUpdate({ ...classInfo, bookedUsers: classInfo.bookedUsers + 1 });
+    onLocalUpdate({ ...classInfo, bookedUserIds: [...classInfo.bookedUserIds, currentUser.id] });
     try {
-      await bookClass(classInfo.id);
+      await bookClass(classInfo.id, currentUser.id);
     } catch (err) {
       console.error(err);
+      onLocalUpdate(classInfo);
     } finally {
       setPending(false);
     }
@@ -39,11 +42,12 @@ export default function ClassCard({ classInfo, currentUser, onLocalUpdate }: Pro
 
   async function handleCancel() {
     setPending(true);
-    onLocalUpdate({ ...classInfo, bookedUsers: classInfo.bookedUsers - 1 });
+    onLocalUpdate({ ...classInfo, bookedUserIds: classInfo.bookedUserIds.filter((id) => id !== currentUser.id) });
     try {
-      await cancelBooking(classInfo.id);
+      await cancelBooking(classInfo.id, currentUser.id);
     } catch (err) {
       console.error(err);
+      onLocalUpdate(classInfo);
     } finally {
       setPending(false);
     }
@@ -63,28 +67,31 @@ export default function ClassCard({ classInfo, currentUser, onLocalUpdate }: Pro
       <div className="text-sm text-zinc-700 dark:text-zinc-300">
         <div>{formatWhen(classInfo.datetime)}</div>
         <div>
-          {classInfo.bookedUsers} of {classInfo.capacity} booked
+          {bookedCount} of {classInfo.capacity} booked
           {spotsLeft > 0 ? ` · ${spotsLeft} spots left` : ""}
         </div>
       </div>
 
       <div className="mt-1 flex gap-2">
-        <button
-          onClick={handleBook}
-          disabled={pending}
-          aria-label={`Book ${classInfo.name} as ${currentUser.name}`}
-          className="rounded bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
-        >
-          Book
-        </button>
-        <button
-          onClick={handleCancel}
-          disabled={pending}
-          aria-label={`Cancel ${classInfo.name} as ${currentUser.name}`}
-          className="rounded border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-900 hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
-        >
-          Cancel
-        </button>
+        {isBooked ? (
+          <button
+            onClick={handleCancel}
+            disabled={pending}
+            aria-label={`Cancel ${classInfo.name} as ${currentUser.name}`}
+            className="rounded border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-900 hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+          >
+            Cancel
+          </button>
+        ) : (
+          <button
+            onClick={handleBook}
+            disabled={pending || spotsLeft === 0}
+            aria-label={`Book ${classInfo.name} as ${currentUser.name}`}
+            className="rounded bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+          >
+            Book
+          </button>
+        )}
       </div>
     </div>
   );

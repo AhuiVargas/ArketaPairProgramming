@@ -7,30 +7,26 @@ export async function fetchClasses(): Promise<ClassItem[]> {
   return data.classes;
 }
 
-export async function bookClass(classId: string): Promise<void> {
-  try {
-    const res = await fetch("/api/book", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ classId }),
-    });
-    if (!res.ok) throw new Error("Booking failed");
-  } catch (err) {
-    console.error("bookClass error", err);
-    throw err;
+export async function bookClass(classId: string, userId: string): Promise<void> {
+  const res = await fetch("/api/book", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ classId, userId }),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error ?? "Booking failed");
   }
 }
 
-export async function cancelBooking(classId: string): Promise<void> {
-  try {
-    const res = await fetch("/api/cancel", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ classId }),
-    });
-    if (!res.ok) throw new Error("Cancel failed");
-  } catch (err) {
-    console.error("cancelBooking error", err);
-    throw err;
+export async function cancelBooking(classId: string, userId: string): Promise<void> {
+  const res = await fetch("/api/cancel", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ classId, userId }),
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error ?? "Cancel failed");
   }
 }

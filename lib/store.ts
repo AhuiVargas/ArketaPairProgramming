@@ -18,22 +18,25 @@ export function getClasses(): ClassItem[] {
   return getStore().classes;
 }
 
-export function bookClass(classId: string): ClassItem | null {
+export function bookClass(classId: string, userId: string): ClassItem | { error: string } | null {
   const store = getStore();
   const cls = store.classes.find((c) => c.id === classId);
   if (!cls) return null;
 
-  cls.bookedUsers += 1;
-  console.log("[book]", classId, "→", cls.bookedUsers, "of", cls.capacity);
+  if (cls.bookedUserIds.includes(userId)) return { error: "already_booked" };
+  if (cls.bookedUserIds.length >= cls.capacity) return { error: "class_full" };
+
+  cls.bookedUserIds.push(userId);
+  console.log("[book]", classId, "user:", userId, "→", cls.bookedUserIds.length, "of", cls.capacity);
   return cls;
 }
 
-export function cancelBooking(classId: string): ClassItem | null {
+export function cancelBooking(classId: string, userId: string): ClassItem | null {
   const store = getStore();
   const cls = store.classes.find((c) => c.id === classId);
   if (!cls) return null;
 
-  cls.bookedUsers -= 1;
-  console.log("[cancel]", classId, "→", cls.bookedUsers, "of", cls.capacity);
+  cls.bookedUserIds = cls.bookedUserIds.filter((id) => id !== userId);
+  console.log("[cancel]", classId, "user:", userId, "→", cls.bookedUserIds.length, "of", cls.capacity);
   return cls;
 }

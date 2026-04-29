@@ -5,5 +5,5 @@ export function isInPast(cls: ClassItem): boolean {
 }
 
 export function isFull(cls: ClassItem): boolean {
-  return cls.bookedUsers >= cls.capacity;
+  return cls.bookedUserIds.length >= cls.capacity;
 }

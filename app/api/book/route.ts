@@ -1,16 +1,25 @@
 import { NextResponse } from "next/server";
 import { bookClass, getClasses } from "@/lib/store";
 
-// TODO: validate classId exists
 export async function POST(req: Request) {
   const body = await req.json();
-  const { classId } = body;
+  const { classId, userId } = body;
 
-  const cls = getClasses().find((c) => c.id === classId);
-  if (cls && cls.bookedUsers > cls.capacity) {
-    return NextResponse.json({ error: "Class is full" }, { status: 400 });
+  if (!classId || !userId) {
+    return NextResponse.json({ error: "classId and userId are required" }, { status: 400 });
   }
 
-  const updated = bookClass(classId);
-  return NextResponse.json({ class: updated });
+  const cls = getClasses().find((c) => c.id === classId);
+  if (!cls) {
+    return NextResponse.json({ error: "Class not found" }, { status: 404 });
+  }
+
+  const result = bookClass(classId, userId);
+
+  if (result && "error" in result) {
+    const status = result.error === "already_booked" ? 409 : 400;
+    return NextResponse.json({ error: result.error }, { status });
+  }
+
+  return NextResponse.json({ class: result });
 }
