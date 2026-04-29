@@ -7,10 +7,7 @@ export async function fetchClasses(): Promise<ClassItem[]> {
   return data.classes;
 }
 
-export async function bookClass(
-  classId: string,
-  userId: string,
-): Promise<ClassItem> {
+export async function bookClass(classId: string, userId: string): Promise<{ class: ClassItem; waitlisted: boolean }> {
   const res = await fetch("/api/book", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -18,13 +15,10 @@ export async function bookClass(
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error ?? "Booking failed");
-  return data.class;
+  return { class: data.class, waitlisted: data.waitlisted };
 }
 
-export async function cancelBooking(
-  classId: string,
-  userId: string,
-): Promise<ClassItem> {
+export async function cancelBooking(classId: string, userId: string): Promise<ClassItem> {
   const res = await fetch("/api/cancel", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

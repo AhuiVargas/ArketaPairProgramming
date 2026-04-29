@@ -23,17 +23,36 @@ function formatWhen(iso: string): string {
   });
 }
 
+function userName(id: string): string {
+  return MOCK_USERS.find((u) => u.id === id)?.name ?? id;
+}
+
 export default function ClassCard({ classInfo, currentUser, onLocalUpdate, isPast = false }: Props) {
   const [pending, setPending] = useState(false);
   const bookedCount = classInfo.bookedUserIds.length;
   const spotsLeft = classInfo.capacity - bookedCount;
   const isBooked = classInfo.bookedUserIds.includes(currentUser.id);
+  const isWaitlisted = classInfo.waitlistUserIds.includes(currentUser.id);
 
   async function handleBook() {
     setPending(true);
     onLocalUpdate({ ...classInfo, bookedUserIds: [...classInfo.bookedUserIds, currentUser.id] });
     try {
-      const confirmed = await bookClass(classInfo.id, currentUser.id);
+      const { class: confirmed } = await bookClass(classInfo.id, currentUser.id);
+      onLocalUpdate(confirmed);
+    } catch (err) {
+      console.error(err);
+      onLocalUpdate(classInfo);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function handleJoinWaitlist() {
+    setPending(true);
+    onLocalUpdate({ ...classInfo, waitlistUserIds: [...classInfo.waitlistUserIds, currentUser.id] });
+    try {
+      const { class: confirmed } = await bookClass(classInfo.id, currentUser.id);
       onLocalUpdate(confirmed);
     } catch (err) {
       console.error(err);
@@ -45,7 +64,11 @@ export default function ClassCard({ classInfo, currentUser, onLocalUpdate, isPas
 
   async function handleCancel() {
     setPending(true);
-    onLocalUpdate({ ...classInfo, bookedUserIds: classInfo.bookedUserIds.filter((id) => id !== currentUser.id) });
+    onLocalUpdate({
+      ...classInfo,
+      bookedUserIds: classInfo.bookedUserIds.filter((id) => id !== currentUser.id),
+      waitlistUserIds: classInfo.waitlistUserIds.filter((id) => id !== currentUser.id),
+    });
     try {
       const confirmed = await cancelBooking(classInfo.id, currentUser.id);
       onLocalUpdate(confirmed);
@@ -56,10 +79,6 @@ export default function ClassCard({ classInfo, currentUser, onLocalUpdate, isPas
       setPending(false);
     }
   }
-
-  const bookedUserNames = classInfo.bookedUserIds.map(
-    (id) => MOCK_USERS.find((u) => u.id === id)?.name ?? id
-  );
 
   return (
     <div className="flex gap-4 rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
@@ -78,7 +97,8 @@ export default function ClassCard({ classInfo, currentUser, onLocalUpdate, isPas
           {!isPast && (
             <div>
               {bookedCount} of {classInfo.capacity} booked
-              {spotsLeft > 0 ? ` · ${spotsLeft} spots left` : ""}
+              {spotsLeft > 0 ? ` · ${spotsLeft} spots left` : " · Full"}
+              {classInfo.waitlistUserIds.length > 0 && ` · ${classInfo.waitlistUserIds.length} on waitlist`}
             </div>
           )}
         </div>
@@ -94,10 +114,28 @@ export default function ClassCard({ classInfo, currentUser, onLocalUpdate, isPas
               >
                 Cancel
               </button>
+            ) : isWaitlisted ? (
+              <button
+                onClick={handleCancel}
+                disabled={pending}
+                aria-label={`Leave waitlist for ${classInfo.name} as ${currentUser.name}`}
+                className="rounded border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-900 hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800"
+              >
+                Leave Waitlist
+              </button>
+            ) : spotsLeft === 0 ? (
+              <button
+                onClick={handleJoinWaitlist}
+                disabled={pending}
+                aria-label={`Join waitlist for ${classInfo.name} as ${currentUser.name}`}
+                className="rounded bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
+              >
+                Join Waitlist
+              </button>
             ) : (
               <button
                 onClick={handleBook}
-                disabled={pending || spotsLeft === 0}
+                disabled={pending}
                 aria-label={`Book ${classInfo.name} as ${currentUser.name}`}
                 className="rounded bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300"
               >
@@ -108,16 +146,28 @@ export default function ClassCard({ classInfo, currentUser, onLocalUpdate, isPas
         )}
       </div>
 
-      {bookedUserNames.length > 0 && (
-        <div className="flex w-28 shrink-0 flex-col gap-1 border-l border-zinc-100 pl-4 dark:border-zinc-800">
-          <p className="text-xs font-medium text-zinc-400 dark:text-zinc-500">Booked</p>
-          <ul className="flex flex-col gap-1">
-            {bookedUserNames.map((name) => (
-              <li key={name} className="text-xs text-zinc-600 dark:text-zinc-400">
-                {name}
-              </li>
-            ))}
-          </ul>
+      {(classInfo.bookedUserIds.length > 0 || classInfo.waitlistUserIds.length > 0) && (
+        <div className="flex w-28 shrink-0 flex-col gap-2 border-l border-zinc-100 pl-4 dark:border-zinc-800">
+          {classInfo.bookedUserIds.length > 0 && (
+            <div>
+              <p className="text-xs font-medium text-zinc-400 dark:text-zinc-500">Booked</p>
+              <ul className="mt-1 flex flex-col gap-1">
+                {classInfo.bookedUserIds.map((id) => (
+                  <li key={id} className="text-xs text-zinc-600 dark:text-zinc-400">{userName(id)}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {classInfo.waitlistUserIds.length > 0 && (
+            <div>
+              <p className="text-xs font-medium text-zinc-400 dark:text-zinc-500">Waitlist</p>
+              <ul className="mt-1 flex flex-col gap-1">
+                {classInfo.waitlistUserIds.map((id) => (
+                  <li key={id} className="text-xs text-zinc-600 dark:text-zinc-400">{userName(id)}</li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -16,6 +16,7 @@ export function seedClasses(): ClassItem[] {
       datetime: atOffset(1, 9),
       capacity: 10,
       bookedUserIds: [],
+      waitlistUserIds: [],
     },
     {
       id: "hiit-express",
@@ -24,6 +25,7 @@ export function seedClasses(): ClassItem[] {
       datetime: atOffset(1, 18),
       capacity: 8,
       bookedUserIds: [],
+      waitlistUserIds: [],
     },
     {
       id: "pilates-core",
@@ -31,7 +33,8 @@ export function seedClasses(): ClassItem[] {
       instructor: "Jenna Ortiz",
       datetime: atOffset(2, 12),
       capacity: 1,
-      bookedUserIds: [],
+      bookedUserIds: ["u_alex"],
+      waitlistUserIds: ["u_jordan"],
     },
     {
       id: "sunrise-flow",
@@ -40,6 +43,7 @@ export function seedClasses(): ClassItem[] {
       datetime: atOffset(-1, 7),
       capacity: 10,
       bookedUserIds: ["u_alex", "u_jordan"],
+      waitlistUserIds: [],
     },
     {
       id: "spin-evening",
@@ -48,6 +52,7 @@ export function seedClasses(): ClassItem[] {
       datetime: atOffset(3, 19),
       capacity: 15,
       bookedUserIds: [],
+      waitlistUserIds: [],
     },
   ];
 }

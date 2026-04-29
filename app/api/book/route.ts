@@ -17,9 +17,10 @@ export async function POST(req: Request) {
   const result = bookClass(classId, userId);
 
   if (result && "error" in result) {
-    const status = result.error === "already_booked" ? 409 : 400;
+    const status = result.error === "already_booked" || result.error === "already_waitlisted" ? 409 : 400;
     return NextResponse.json({ error: result.error }, { status });
   }
 
-  return NextResponse.json({ class: result });
+  const waitlisted = result?.waitlistUserIds.includes(userId) ?? false;
+  return NextResponse.json({ class: result, waitlisted });
 }

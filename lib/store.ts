@@ -24,10 +24,16 @@ export function bookClass(classId: string, userId: string): ClassItem | { error:
   if (!cls) return null;
 
   if (cls.bookedUserIds.includes(userId)) return { error: "already_booked" };
-  if (cls.bookedUserIds.length >= cls.capacity) return { error: "class_full" };
+  if (cls.waitlistUserIds.includes(userId)) return { error: "already_waitlisted" };
 
-  cls.bookedUserIds.push(userId);
-  console.log("[book]", classId, "user:", userId, "→", cls.bookedUserIds.length, "of", cls.capacity);
+  if (cls.bookedUserIds.length >= cls.capacity) {
+    cls.waitlistUserIds.push(userId);
+    console.log("[waitlist]", classId, "user:", userId, "→ position", cls.waitlistUserIds.length);
+  } else {
+    cls.bookedUserIds.push(userId);
+    console.log("[book]", classId, "user:", userId, "→", cls.bookedUserIds.length, "of", cls.capacity);
+  }
+
   return cls;
 }
 
@@ -36,7 +42,18 @@ export function cancelBooking(classId: string, userId: string): ClassItem | null
   const cls = store.classes.find((c) => c.id === classId);
   if (!cls) return null;
 
-  cls.bookedUserIds = cls.bookedUserIds.filter((id) => id !== userId);
-  console.log("[cancel]", classId, "user:", userId, "→", cls.bookedUserIds.length, "of", cls.capacity);
+  if (cls.bookedUserIds.includes(userId)) {
+    cls.bookedUserIds = cls.bookedUserIds.filter((id) => id !== userId);
+    const promoted = cls.waitlistUserIds.shift();
+    if (promoted) {
+      cls.bookedUserIds.push(promoted);
+      console.log("[promote]", classId, "user:", promoted, "off waitlist");
+    }
+    console.log("[cancel]", classId, "user:", userId, "→", cls.bookedUserIds.length, "of", cls.capacity);
+  } else {
+    cls.waitlistUserIds = cls.waitlistUserIds.filter((id) => id !== userId);
+    console.log("[leave waitlist]", classId, "user:", userId);
+  }
+
   return cls;
 }
