@@ -20,6 +20,54 @@ function formatWhen(iso: string): string {
   });
 }
 
+type BookingCardProps = {
+  classInfo: ClassItem;
+  status: "booked" | "waitlisted";
+  onCancel: (classInfo: ClassItem) => void;
+};
+
+function BookingCard({ classInfo, status, onCancel }: BookingCardProps) {
+  const isWaitlisted = status === "waitlisted";
+
+  return (
+    <div className="flex flex-col gap-4 rounded-lg border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-50">{classInfo.name}</h3>
+          <p className="text-sm text-zinc-500">with {classInfo.instructor}</p>
+        </div>
+        <span
+          className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
+            isWaitlisted
+              ? "bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300"
+              : "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
+          }`}
+        >
+          {isWaitlisted ? "Waitlisted" : "Booked"}
+        </span>
+      </div>
+
+      <div className="text-sm text-zinc-600 dark:text-zinc-400">
+        {formatWhen(classInfo.datetime)}
+      </div>
+
+      {isWaitlisted && (
+        <p className="text-xs text-zinc-400 dark:text-zinc-500">
+          Position {classInfo.waitlistUserIds.indexOf(classInfo.id) + 1} on the waitlist.
+          You&apos;ll be promoted if a spot opens.
+        </p>
+      )}
+
+      <button
+        onClick={() => onCancel(classInfo)}
+        className="mt-auto rounded border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
+      >
+        {isWaitlisted ? "Leave Waitlist" : "Cancel Booking"}
+      </button>
+    </div>
+  );
+}
+
 export default function MyBookings({ classes, currentUser, onLocalUpdate }: Props) {
   const booked = classes.filter((c) => c.bookedUserIds.includes(currentUser.id));
   const waitlisted = classes.filter((c) => c.waitlistUserIds.includes(currentUser.id));
@@ -41,56 +89,40 @@ export default function MyBookings({ classes, currentUser, onLocalUpdate }: Prop
 
   if (booked.length === 0 && waitlisted.length === 0) {
     return (
-      <div className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-        <h2 className="mb-2 text-sm font-semibold text-zinc-900 dark:text-zinc-50">My Bookings</h2>
-        <p className="text-sm text-zinc-500">No bookings yet.</p>
+      <div className="flex flex-col items-center gap-3 py-16 text-center">
+        <p className="text-base font-medium text-zinc-900 dark:text-zinc-50">No bookings yet</p>
+        <p className="text-sm text-zinc-500">Head to All Classes to book your first session.</p>
       </div>
     );
   }
 
   return (
-    <div className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-      <h2 className="mb-3 text-sm font-semibold text-zinc-900 dark:text-zinc-50">My Bookings</h2>
-      <ul className="flex flex-col divide-y divide-zinc-100 dark:divide-zinc-800">
-        {booked.map((c) => (
-          <li key={c.id} className="flex items-center justify-between gap-4 py-2">
-            <div>
-              <p className="text-sm font-medium text-zinc-900 dark:text-zinc-50">{c.name}</p>
-              <p className="text-xs text-zinc-500">{formatWhen(c.datetime)}</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700 dark:bg-green-900 dark:text-green-300">
-                Booked
-              </span>
-              <button
-                onClick={() => handleCancel(c)}
-                className="text-xs text-zinc-500 underline hover:text-zinc-900 dark:hover:text-zinc-100"
-              >
-                Cancel
-              </button>
-            </div>
-          </li>
-        ))}
-        {waitlisted.map((c) => (
-          <li key={c.id} className="flex items-center justify-between gap-4 py-2">
-            <div>
-              <p className="text-sm font-medium text-zinc-900 dark:text-zinc-50">{c.name}</p>
-              <p className="text-xs text-zinc-500">{formatWhen(c.datetime)}</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="rounded-full bg-yellow-100 px-2 py-0.5 text-xs font-medium text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300">
-                Waitlisted
-              </span>
-              <button
-                onClick={() => handleCancel(c)}
-                className="text-xs text-zinc-500 underline hover:text-zinc-900 dark:hover:text-zinc-100"
-              >
-                Leave
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
+    <div className="flex flex-col gap-8">
+      {booked.length > 0 && (
+        <section>
+          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+            Upcoming
+          </h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {booked.map((c) => (
+              <BookingCard key={c.id} classInfo={c} status="booked" onCancel={handleCancel} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {waitlisted.length > 0 && (
+        <section>
+          <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">
+            Waitlisted
+          </h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {waitlisted.map((c) => (
+              <BookingCard key={c.id} classInfo={c} status="waitlisted" onCancel={handleCancel} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
