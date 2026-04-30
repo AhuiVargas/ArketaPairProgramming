@@ -1,4 +1,4 @@
-import type { ClassItem } from "./types";
+import type { ClassSeed } from "./types";
 
 function atOffset(days: number, hours: number, minutes = 0): string {
   const d = new Date();
@@ -7,7 +7,7 @@ function atOffset(days: number, hours: number, minutes = 0): string {
   return d.toISOString();
 }
 
-export function seedClasses(): ClassItem[] {
+export function seedClasses(): ClassSeed[] {
   return [
     {
       id: "yoga-morning",
@@ -15,8 +15,6 @@ export function seedClasses(): ClassItem[] {
       instructor: "Priya Shah",
       datetime: atOffset(1, 9),
       capacity: 10,
-      bookedUserIds: [],
-      waitlistUserIds: [],
     },
     {
       id: "hiit-express",
@@ -24,8 +22,6 @@ export function seedClasses(): ClassItem[] {
       instructor: "Marcus Lee",
       datetime: atOffset(1, 18),
       capacity: 8,
-      bookedUserIds: [],
-      waitlistUserIds: [],
     },
     {
       id: "pilates-core",
@@ -33,8 +29,6 @@ export function seedClasses(): ClassItem[] {
       instructor: "Jenna Ortiz",
       datetime: atOffset(2, 12),
       capacity: 1,
-      bookedUserIds: ["u_alex"],
-      waitlistUserIds: ["u_jordan"],
     },
     {
       id: "sunrise-flow",
@@ -42,8 +36,6 @@ export function seedClasses(): ClassItem[] {
       instructor: "Devon Park",
       datetime: atOffset(-1, 7),
       capacity: 10,
-      bookedUserIds: ["u_alex", "u_jordan"],
-      waitlistUserIds: [],
     },
     {
       id: "spin-evening",
@@ -51,8 +43,6 @@ export function seedClasses(): ClassItem[] {
       instructor: "Rosa Martinez",
       datetime: atOffset(3, 19),
       capacity: 15,
-      bookedUserIds: [],
-      waitlistUserIds: [],
     },
   ];
 }

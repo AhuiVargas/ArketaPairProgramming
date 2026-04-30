@@ -1,59 +1,56 @@
-import type { ClassItem } from "../types";
+import type { ClassItem, ClassSeed } from "../types";
 import { seedClasses } from "../data";
+import {
+  getBookingsForClass,
+  insertBooking,
+  deleteBooking,
+  promoteFromWaitlist,
+} from "./db";
 
-type Store = {
-  classes: ClassItem[];
-};
-
-const globalForStore = globalThis as unknown as { __bookingStore?: Store };
-
-function getStore(): Store {
-  if (!globalForStore.__bookingStore) {
-    globalForStore.__bookingStore = { classes: seedClasses() };
-  }
-  return globalForStore.__bookingStore;
+function hydrateClass(cls: ClassSeed): ClassItem {
+  const rows = getBookingsForClass(cls.id);
+  return {
+    ...cls,
+    bookedUserIds: rows.filter((r) => r.status === "booked").map((r) => r.user_id),
+    waitlistUserIds: rows.filter((r) => r.status === "waitlisted").map((r) => r.user_id),
+  };
 }
 
 export function getClasses(): ClassItem[] {
-  return getStore().classes;
+  return seedClasses().map(hydrateClass);
 }
 
 export function bookClass(classId: string, userId: string): ClassItem | { error: string } | null {
-  const store = getStore();
-  const cls = store.classes.find((c) => c.id === classId);
+  const cls = getClasses().find((c) => c.id === classId);
   if (!cls) return null;
 
   if (cls.bookedUserIds.includes(userId)) return { error: "already_booked" };
   if (cls.waitlistUserIds.includes(userId)) return { error: "already_waitlisted" };
 
-  if (cls.bookedUserIds.length >= cls.capacity) {
-    cls.waitlistUserIds.push(userId);
-    console.log("[waitlist]", classId, "user:", userId, "→ position", cls.waitlistUserIds.length);
-  } else {
-    cls.bookedUserIds.push(userId);
-    console.log("[book]", classId, "user:", userId, "→", cls.bookedUserIds.length, "of", cls.capacity);
-  }
+  const isFull = cls.bookedUserIds.length >= cls.capacity;
+  const status = isFull ? "waitlisted" : "booked";
 
-  return cls;
+  insertBooking(classId, userId, status);
+  console.log(`[${status}]`, classId, "user:", userId);
+
+  return hydrateClass(cls);
 }
 
 export function cancelBooking(classId: string, userId: string): ClassItem | null {
-  const store = getStore();
-  const cls = store.classes.find((c) => c.id === classId);
+  const cls = getClasses().find((c) => c.id === classId);
   if (!cls) return null;
 
-  if (cls.bookedUserIds.includes(userId)) {
-    cls.bookedUserIds = cls.bookedUserIds.filter((id) => id !== userId);
-    const promoted = cls.waitlistUserIds.shift();
-    if (promoted) {
-      cls.bookedUserIds.push(promoted);
-      console.log("[promote]", classId, "user:", promoted, "off waitlist");
-    }
-    console.log("[cancel]", classId, "user:", userId, "→", cls.bookedUserIds.length, "of", cls.capacity);
+  const wasBooked = cls.bookedUserIds.includes(userId);
+
+  deleteBooking(classId, userId);
+
+  if (wasBooked) {
+    const promoted = promoteFromWaitlist(classId);
+    if (promoted) console.log("[promote]", classId, "user:", promoted, "off waitlist");
+    console.log("[cancel]", classId, "user:", userId);
   } else {
-    cls.waitlistUserIds = cls.waitlistUserIds.filter((id) => id !== userId);
     console.log("[leave waitlist]", classId, "user:", userId);
   }
 
-  return cls;
+  return hydrateClass(cls);
 }
